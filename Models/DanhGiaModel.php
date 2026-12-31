@@ -47,7 +47,7 @@ class DanhGiaModel extends BaseModel
                 INNER JOIN ct_don_hang ct ON dh.maDH = ct.maDH
                 WHERE dh.maND = :maND
                   AND ct.maSP = :maSP
-                  AND dh.trangThai = 'da_giao'
+                  AND dh.trangThai = 'da_nhan_hang'
                   AND NOT EXISTS (
                       SELECT 1
                       FROM danh_gia dg
@@ -76,7 +76,7 @@ class DanhGiaModel extends BaseModel
                 WHERE dh.maDH = :maDH
                   AND dh.maND = :maND
                   AND ct.maSP = :maSP
-                  AND dh.trangThai = 'da_giao'";
+                  AND dh.trangThai = 'da_nhan_hang'";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([

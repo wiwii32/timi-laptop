@@ -91,59 +91,78 @@ class KhachHangController extends Controller
     }
 
     // Chi tiết sản phẩm
-    public function chiTiet($id, $maDH = 0)
-    {
-        $this->checkRole("user");
 
-        $sanPham = $this->sanPhamModel->getById($id);
+public function chiTiet($id, $maDH = 0)
+{
+    $this->checkRole("user");
 
-        if (!$sanPham) {
-            $this->thongBao("Sản phẩm không tồn tại.");
-            return;
-        }
+    // Lấy thông tin sản phẩm
+    $sanPham = $this->sanPhamModel->getById($id);
 
-        if ($sanPham["trangThai"] != "dang_ban") {
-            $this->thongBao("Sản phẩm hiện không còn bán.");
-            return;
-        }
+    if (!$sanPham) {
+        $this->thongBao("Sản phẩm không tồn tại.");
+        return;
+    }
 
-        // Lấy tổng số lượng sản phẩm đã bán
-        $soLuongDaBan = $this->sanPhamModel->getSoLuongDaBan($id);
+    if ($sanPham["trangThai"] != "dang_ban") {
+        $this->thongBao("Sản phẩm hiện không còn bán.");
+        return;
+    }
 
-        $danhGiaModel = $this->model("DanhGiaModel");
+    // Lấy tổng số lượng sản phẩm đã bán
+    $soLuongDaBan = $this->sanPhamModel->getSoLuongDaBan($id);
 
-        $danhSachDanhGia = $danhGiaModel->getDanhGiaDaDuyet($id);
-        $thongKeDanhGia = $danhGiaModel->getThongKeDanhGia($id);
+    // Khởi tạo model đánh giá
+    $danhGiaModel = $this->model("DanhGiaModel");
 
-        $maDH = (int) $maDH;
-        $maND = (int) ($_SESSION["maND"] ?? 0);
+    // Lấy danh sách đánh giá đã được duyệt
+    $danhSachDanhGia = $danhGiaModel->getDanhGiaDaDuyet($id);
 
-        if (
-            $maDH > 0 &&
-            !$danhGiaModel->kiemTraDonHangDuDieuKien($maND, (int) $id, $maDH)
-        ) {
+    // Lấy thống kê đánh giá
+    $thongKeDanhGia = $danhGiaModel->getThongKeDanhGia($id);
+
+    // Lấy thông tin người dùng đang đăng nhập
+    $maND = (int) ($_SESSION["maND"] ?? 0);
+    $maDH = (int) $maDH;
+
+    // Kiểm tra đơn hàng được truyền qua URL (nếu có)
+    if ($maND > 0 && $maDH > 0) {
+        $hopLe = $danhGiaModel->kiemTraDonHangDuDieuKien(
+            $maND,
+            (int) $id,
+            $maDH
+        );
+
+        if (!$hopLe) {
             $maDH = 0;
         }
-
-        $donHangDuDieuKien = [];
-
-        if ($maND > 0) {
-            $donHangDuDieuKien = $danhGiaModel->getDonHangDuDieuKien(
-                $maND,
-                (int) $id
-            );
-        }
-
-        $danhSachBlog = $this->getDanhSachBlog();
-
-        $this->view("khachhang/chiTiet", [
-            "sanPham" => $sanPham,
-            "soLuongDaBan" => $soLuongDaBan,
-            "danhSachDanhGia" => $danhSachDanhGia,
-            "thongKeDanhGia" => $thongKeDanhGia,
-            "donHangDuDieuKien" => $donHangDuDieuKien,
-            "maDH" => $maDH,
-            "danhSachBlog" => $danhSachBlog
-        ]);
+    } else {
+        $maDH = 0;
     }
+
+    // Lấy đơn hàng đủ điều kiện đánh giá
+    $donHangDuDieuKien = [];
+
+    if ($maND > 0) {
+        $donHangDuDieuKien = $danhGiaModel->getDonHangDuDieuKien(
+            $maND,
+            (int) $id
+        );
+    }
+
+    // Lấy danh sách bài viết footer
+    $danhSachBlog = $this->getDanhSachBlog();
+
+    // Truyền dữ liệu sang view
+    $this->view("khachhang/chiTiet", [
+        "sanPham" => $sanPham,
+        "soLuongDaBan" => $soLuongDaBan,
+        "danhSachDanhGia" => $danhSachDanhGia,
+        "thongKeDanhGia" => $thongKeDanhGia,
+        "donHangDuDieuKien" => $donHangDuDieuKien,
+        "maDH" => $maDH,
+        "danhSachBlog" => $danhSachBlog
+    ]);
+}
+
 }
